@@ -1,0 +1,16 @@
+{
+  "name": "LifeXP RPG",
+  "short_name": "LifeXP",
+  "description": "Retro productivity tracking system.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0b12",
+  "theme_color": "#121218",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "192x192",
+      "type": "image/x-icon"
+    }
+  ]
+}

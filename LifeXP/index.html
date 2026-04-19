@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeXP - The Canvas RPG</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <!-- PWA configuration -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#121218">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="favicon.ico">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-wrapper">
+        
+        <!-- Top HUD Panel -->
+        <div class="hud-top">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                <div class="level-badge" style="margin-bottom:0;">LVL <span id="level-display">1</span></div>
+                <div style="display:flex; gap:5px;">
+                    <button id="btn-shop" style="font-family:'Press Start 2P'; font-size:8px; padding:4px 6px; background:#000; color:#fff; border:2px solid #555; cursor:pointer;">🌟 SHOP</button>
+                    <button id="btn-quests" style="font-family:'Press Start 2P'; font-size:8px; padding:4px 6px; background:#000; color:#fff; border:2px solid #555; cursor:pointer;">📜 QUESTS</button>
+                    <button id="btn-calendar" style="font-family:'Press Start 2P'; font-size:8px; padding:4px 6px; background:#000; color:#fff; border:2px solid #555; cursor:pointer;">📅 Track</button>
+                </div>
+            </div>
+            
+            <div class="xp-container">
+                <div class="progress-track xp-track">
+                    <div class="progress-fill xp-fill" id="xp-fill"></div>
+                </div>
+                <div class="xp-text"><span id="xp-current">0</span> / <span id="xp-max">100</span> XP</div>
+            </div>
+            <div class="mini-stats">
+                <div class="mini-stat tooltip">
+                    <span class="stat-icon">🪙</span> <span id="coins-val">0</span>
+                </div>
+                <div class="mini-stat tooltip"><span class="stat-icon">💪</span> <span id="health-val">50</span></div>
+                <div class="mini-stat tooltip"><span class="stat-icon">📚</span> <span id="study-val">50</span></div>
+                <div class="mini-stat tooltip"><span class="stat-icon">🧠</span> <span id="discipline-val">50</span></div>
+            </div>
+        </div>
+
+        <!-- The True Canvas 2D Engine -->
+        <div id="canvas-container" style="position:relative;">
+            <!-- 512x512 standard map size -->
+            <canvas id="gameCanvas" width="512" height="512"></canvas>
+            <div class="crt-overlay"></div>
+            
+            <div id="interaction-hint" class="hidden">SPACE to Interact</div>
+            <div id="floating-text-container"></div>
+        </div>
+
+        <!-- Timer Modal Overlay (Moved to top right to not block canvas) -->
+        <div id="modal-overlay" class="hidden" style="position:absolute; top:90px; right:10px; left:auto; bottom:auto; background:transparent; width: 220px; z-index:200;">
+            <div class="dialog-box" style="padding: 10px;">
+                <h2 id="modal-title" style="font-size:10px;">Activity Name</h2>
+                <p id="modal-desc" style="font-size:8px; margin-bottom:10px;">What do you want to do?</p>
+                
+                <div id="timer-setup" class="hidden">
+                    <label style="font-size:8px;">Mins:</label>
+                    <input type="number" id="time-input" min="1" max="120" value="15" style="width:100%; padding:5px; font-size:12px; margin-bottom:10px; font-family:'Press Start 2P'; background:#000; color:#fff;">
+                    <div class="dialog-controls" style="flex-direction:column; gap:5px;">
+                        <button id="btn-start" class="btn blue" style="padding:8px;">Start</button>
+                        <button id="btn-cancel" class="btn red" style="padding:8px;">Cancel</button>
+                    </div>
+                </div>
+
+                <div id="timer-active" class="hidden">
+                    <div class="countdown-display" id="countdown-display" style="font-size:24px;">15:00</div>
+                    <div class="dialog-controls">
+                        <button id="btn-stop" class="btn red" style="padding:8px;">Stop</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aura Shop Modal -->
+        <div id="shop-overlay" class="hidden" style="position:absolute; top:80px; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); z-index:250; display:flex; justify-content:center; align-items:center; flex-direction:column; padding:20px;">
+            <div style="background:var(--dialog-bg); border:4px solid #fff; padding:20px; width:100%; max-width:400px; text-align:center; max-height:80vh; overflow-y:auto;">
+                <h2 style="color:var(--xp-color); font-size:14px; margin-bottom:10px;">🌟 GENERAL STORE 🌟</h2>
+                <p style="font-size:8px; margin-bottom:20px;">Spend XP on Auras, and Coins on Furniture!</p>
+                
+                <h3 style="color:#aaa; font-size:10px; margin-bottom:10px; text-align:left;">🔮 AURAS (Costs XP)</h3>
+                <div id="shop-list" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
+                    <!-- Items generated by JS -->
+                </div>
+
+                <h3 style="color:#aaa; font-size:10px; margin-bottom:10px; text-align:left;">🛋️ FURNITURE (Costs Coins)</h3>
+                <div id="furniture-list" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
+                    <!-- Items generated by JS -->
+                </div>
+                
+                <button id="btn-close-shop" class="btn red" style="width:100%;">Close</button>
+            </div>
+        </div>
+
+        <!-- Quests Modal -->
+        <div id="quests-overlay" class="hidden" style="position:absolute; top:80px; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); z-index:260; display:flex; justify-content:center; align-items:center; flex-direction:column; padding:20px;">
+            <div style="background:var(--dialog-bg); border:4px solid #fff; padding:20px; width:100%; max-width:400px; text-align:center;">
+                <h2 style="color:var(--health-color); font-size:14px; margin-bottom:20px;">📜 DAILY QUESTS</h2>
+                <p style="font-size:8px; margin-bottom:20px;">Complete real life tasks for instant XP & Coins!</p>
+                
+                <div style="display:flex; gap:10px; margin-bottom:20px;">
+                    <input type="text" id="quest-input" placeholder="New Task..." style="flex:1; padding:10px; font-family:'Press Start 2P'; font-size:8px; background:#000; color:#fff; border:2px solid #555;">
+                    <button id="btn-add-quest" class="btn blue" style="padding:10px; font-size:8px;">Add</button>
+                </div>
+
+                <div id="quest-list" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px; max-height:200px; overflow-y:auto; text-align:left;">
+                    <!-- Quests generated by JS -->
+                </div>
+                
+                <button id="btn-close-quests" class="btn red" style="width:100%;">Close</button>
+            </div>
+        </div>
+
+        <!-- Calendar Tracker Modal -->
+        <div id="calendar-overlay" class="hidden" style="position:absolute; top:80px; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); z-index:270; display:flex; justify-content:center; align-items:center; flex-direction:column; padding:20px;">
+            <div style="background:var(--dialog-bg); border:4px solid #fff; padding:20px; width:100%; max-width:400px; text-align:center;">
+                <h2 style="color:var(--study-color); font-size:14px; margin-bottom:10px;">📅 HISTORY TRACKER</h2>
+                <p style="font-size:8px; margin-bottom:20px; color:#aaa; line-height:1.5;">Click a date to see completed tracking.</p>
+                
+                <div id="calendar-grid" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:5px; margin-bottom:20px;">
+                    <!-- Calendar days generated by JS -->
+                </div>
+
+                <div id="calendar-detail" style="display:none; text-align:left; background:#111; border:2px solid #333; padding:10px; margin-bottom:20px; max-height:200px; overflow-y:auto;">
+                    <h3 id="cal-date-title" style="font-size:10px; color:var(--xp-color); margin-bottom:10px;">Date</h3>
+                    <div id="cal-completed" style="font-size:8px; color:var(--health-color); margin-bottom:5px;"></div>
+                    <div id="cal-missed" style="font-size:8px; color:var(--discipline-color);"></div>
+                </div>
+                
+                <button id="btn-close-calendar" class="btn red" style="width:100%;">Close</button>
+            </div>
+        </div>
+
+        <!-- Mobile Virtual Controls -->
+        <div id="mobile-controls" class="hidden" style="position:absolute; bottom:20px; left:20px; right:20px; z-index:150; display:flex; justify-content:space-between; align-items:flex-end;">
+            <div style="display:grid; grid-template-columns: 50px 50px 50px; gap:5px;">
+                <div></div>
+                <button id="m-up" style="height:50px; background:rgba(255,255,255,0.2); border:2px solid #fff; border-radius:8px; color:#fff;">▲</button>
+                <div></div>
+                <button id="m-left" style="height:50px; background:rgba(255,255,255,0.2); border:2px solid #fff; border-radius:8px; color:#fff;">◀</button>
+                <button id="m-down" style="height:50px; background:rgba(255,255,255,0.2); border:2px solid #fff; border-radius:8px; color:#fff;">▼</button>
+                <button id="m-right" style="height:50px; background:rgba(255,255,255,0.2); border:2px solid #fff; border-radius:8px; color:#fff;">▶</button>
+            </div>
+            
+            <button id="m-act" style="width:70px; height:70px; background:var(--xp-color); border:4px solid #fff; border-radius:50%; color:#000; font-family:'Press Start 2P'; font-size:10px;">ACTION</button>
+        </div>
+        
+    </div>
+    <script src="script.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').then((reg) => console.log('PWA Service Worker registered.'));
+        });
+      }
+    </script>
+</body>
+</html>
